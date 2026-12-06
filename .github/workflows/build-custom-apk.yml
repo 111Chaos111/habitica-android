@@ -19,7 +19,7 @@ jobs:
 
       - name: Configure Custom Server URL
         run: |
-          echo "BASE_URL=https://habitica.diehoernerhoch.synology.me" >> gradle.properties
+          echo "BASE_URL=https://habitica.diehoernerhoch.synology.me" > habitica.properties
           echo "BASE_URL=https://habitica.diehoernerhoch.synology.me" > Habitica/habitica.properties
 
       - name: Create Dummy google-services.json
