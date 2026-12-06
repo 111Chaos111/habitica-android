@@ -55,6 +55,16 @@ jobs:
           }
           EOF
 
+      - name: Add Missing AdMob String Resource
+        run: |
+          mkdir -p Habitica/res/values
+          cat << 'EOF' > Habitica/res/values/strings_custom.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="application_ad_id" translatable="false">ca-app-pub-0000000000000000~0000000000</string>
+          </resources>
+          EOF
+
       - name: Build Debug APK
         run: ./gradlew assembleDebug
 
