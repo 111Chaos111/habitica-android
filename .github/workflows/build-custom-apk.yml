@@ -19,8 +19,13 @@ jobs:
 
       - name: Configure Custom Server URL
         run: |
-          echo "BASE_URL=https://habitica.diehoernerhoch.synology.me" > habitica.properties
-          echo "BASE_URL=https://habitica.diehoernerhoch.synology.me" > Habitica/habitica.properties
+          cat << 'EOF' > habitica.properties
+          BASE_URL=https://habitica.diehoernerhoch.synology.me
+          PORT=443
+          TEST_USER_ID=
+          TEST_USER_KEY=
+          EOF
+          cp habitica.properties Habitica/habitica.properties
 
       - name: Create Dummy google-services.json
         run: |
