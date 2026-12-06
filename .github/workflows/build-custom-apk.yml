@@ -23,9 +23,6 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Upstream-Vorgehen (.github/prepare-workflow): alle Example-Dateien kopieren.
-      # Jeder Key aus habitica.properties wird zu einem BuildConfig-Feld,
-      # deshalb muessen ALLE Keys vorhanden sein, nur BASE_URL/PORT werden angepasst.
       - name: Prepare config files
         run: |
           chmod +x gradlew
@@ -35,12 +32,11 @@ jobs:
           cp Habitica/google-services.json.example wearos/google-services.json
           sed -i 's|^BASE_URL=.*|BASE_URL=https://habitica.diehoernerhoch.synology.me|' habitica.properties
           sed -i 's|^PORT=.*|PORT=443|' habitica.properties
-          echo "---- habitica.properties ----"
           cat habitica.properties
 
       - name: Build APK (prod debug)
-        run: ./gradlew assembleProdDebug --no-daemon --console=plain -PdisablePreDex "-Dorg.gradle.jvmargs=-Xmx4g" 2>&1 | tee build.log
         shell: bash
+        run: ./gradlew assembleProdDebug --no-daemon --console=plain -PdisablePreDex "-Dorg.gradle.jvmargs=-Xmx4g" 2>&1 | tee build.log
 
       - name: Show error summary
         if: failure()
