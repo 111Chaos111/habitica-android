@@ -1,0 +1,61 @@
+name: Build Self-Hosted Habitica APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Upstream-Vorgehen (.github/prepare-workflow): alle Example-Dateien kopieren.
+      # Jeder Key aus habitica.properties wird zu einem BuildConfig-Feld,
+      # deshalb muessen ALLE Keys vorhanden sein, nur BASE_URL/PORT werden angepasst.
+      - name: Prepare config files
+        run: |
+          chmod +x gradlew
+          cp habitica.properties.example habitica.properties
+          cp habitica.resources.example habitica.resources
+          cp Habitica/google-services.json.example Habitica/google-services.json
+          cp Habitica/google-services.json.example wearos/google-services.json
+          sed -i 's|^BASE_URL=.*|BASE_URL=https://habitica.diehoernerhoch.synology.me|' habitica.properties
+          sed -i 's|^PORT=.*|PORT=443|' habitica.properties
+          echo "---- habitica.properties ----"
+          cat habitica.properties
+
+      - name: Build APK (prod debug)
+        run: ./gradlew assembleProdDebug --no-daemon --console=plain -PdisablePreDex "-Dorg.gradle.jvmargs=-Xmx4g" 2>&1 | tee build.log
+        shell: bash
+
+      - name: Show error summary
+        if: failure()
+        run: grep -n -B2 -A20 -E "What went wrong|Execution failed|^e: " build.log | head -n 120
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Habitica-SelfHosted-APK
+          path: Habitica/build/outputs/apk/prod/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
