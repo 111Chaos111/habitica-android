@@ -1,0 +1,60 @@
+name: Build Custom Habitica APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Configure Custom Server URL
+        run: |
+          echo "BASE_URL=https://habitica.diehoernerhoch.synology.me" >> gradle.properties
+          echo "BASE_URL=https://habitica.diehoernerhoch.synology.me" > Habitica/habitica.properties
+
+      - name: Create Dummy google-services.json
+        run: |
+          cat << 'EOF' > Habitica/google-services.json
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "habitica-selfhosted",
+              "storage_bucket": "habitica-selfhosted.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+                  "android_client_info": {
+                    "package_name": "com.habitrpg.android.habitica"
+                  }
+                },
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyDummyKeyForSelfHostedBuild0000000"
+                  }
+                ]
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: habitica-custom-debug
+          path: Habitica/build/outputs/apk/debug/*.apk
