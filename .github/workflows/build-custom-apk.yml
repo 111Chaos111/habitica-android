@@ -1,20 +1,15 @@
-
-name: Build Custom Habitica APK
+name: Build Self-Hosted Habitica APK
 
 on:
   workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: habitica-custom-build
-  cancel-in-progress: false
+  push:
+    branches:
+      - main
+      - master
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
 
     steps:
       - name: Checkout Repository
@@ -26,100 +21,28 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
 
-      - name: Configure Custom Server URL
+      - name: Configure Self-Hosted Server URL
+        shell: bash
         run: |
           cat << 'EOF' > habitica.properties
           BASE_URL=https://habitica.diehoernerhoch.synology.me
           PORT=443
-          STAGING_KEY=
-          ANDROID_TESTING_UUID=
-          APPLE_AUTH_CLIENT_ID=
-          DEBUG_USER_ID=
-          DEBUG_API_KEY=
-          TEST_USER_ID=
-          TEST_USER_KEY=
-          GOOGLE_AUTH_CLIENT_ID=
-          ACTIVE_PROMO=
+          DEBUG=true
           EOF
-
+          mkdir -p Habitica
           cp habitica.properties Habitica/habitica.properties
 
-      - name: Create Dummy google-services.json
-        run: |
-          cat << 'EOF' > Habitica/google-services.json
-          {
-            "project_info": {
-              "project_number": "000000000000",
-              "project_id": "habitica-selfhosted",
-              "storage_bucket": "habitica-selfhosted.appspot.com"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
-                  "android_client_info": {
-                    "package_name": "com.habitrpg.android.habitica"
-                  }
-                },
-                "api_key": [
-                  {
-                    "current_key": "AIzaSyDummyKeyForSelfHostedBuild0000000"
-                  }
-                ]
-              }
-            ],
-            "configuration_version": "1"
-          }
-          EOF
-
-      - name: Add Missing AdMob String Resource
-        run: |
-          mkdir -p Habitica/src/main/res/values
-
-          cat << 'EOF' > Habitica/src/main/res/values/strings_custom.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <string name="application_ad_id" translatable="false">ca-app-pub-0000000000000000~0000000000</string>
-          </resources>
-          EOF
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
 
       - name: Build Production Debug APK
-        shell: bash
-        run: |
-          set -o pipefail
+        run: ./gradlew assembleProdDebug --no-daemon --stacktrace
 
-          for attempt in 1 2 3; do
-            echo "Build attempt $attempt of 3"
-
-            if ./gradlew assembleProdDebug --stacktrace 2>&1 | tee /tmp/gradle-build.log; then
-              echo "Build successful!"
-              exit 0
-            fi
-
-            if grep -Eq '429|Too Many Requests' /tmp/gradle-build.log; then
-              if [ "$attempt" -lt 3 ]; then
-                WAIT=$((attempt * 30))
-                echo "Maven rate limit detected. Waiting ${WAIT}s..."
-                sleep "$WAIT"
-              fi
-            else
-              echo "Build failed. Check the compilation errors above."
-              exit 1
-            fi
-          done
-
-          echo "Build failed after 3 attempts."
-          exit 1
-
-      - name: Upload APK Artifact
+      - name: Upload Built APK
         uses: actions/upload-artifact@v4
         with:
-          name: habitica-selfhosted
+          name: Habitica-SelfHosted-APK
           path: Habitica/build/outputs/apk/prod/debug/*.apk
-          if-no-files-found: error
-          retention-days: 14
