@@ -26,7 +26,6 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      # Gradle Dependency Cache
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -37,8 +36,15 @@ jobs:
           cat << 'EOF' > habitica.properties
           BASE_URL=https://habitica.diehoernerhoch.synology.me
           PORT=443
+          STAGING_KEY=
+          ANDROID_TESTING_UUID=
+          APPLE_AUTH_CLIENT_ID=
+          DEBUG_USER_ID=
+          DEBUG_API_KEY=
           TEST_USER_ID=
           TEST_USER_KEY=
+          GOOGLE_AUTH_CLIENT_ID=
+          ACTIVE_PROMO=
           EOF
 
           cp habitica.properties Habitica/habitica.properties
@@ -73,17 +79,16 @@ jobs:
 
       - name: Add Missing AdMob String Resource
         run: |
-          mkdir -p Habitica/res/values
+          mkdir -p Habitica/src/main/res/values
 
-          cat << 'EOF' > Habitica/res/values/strings_custom.xml
+          cat << 'EOF' > Habitica/src/main/res/values/strings_custom.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <string name="application_ad_id" translatable="false">ca-app-pub-0000000000000000~0000000000</string>
           </resources>
           EOF
 
-      # Build with automatic retry for Maven HTTP 429
-      - name: Build Debug APK
+      - name: Build Production Debug APK
         shell: bash
         run: |
           set -o pipefail
@@ -91,7 +96,7 @@ jobs:
           for attempt in 1 2 3; do
             echo "Build attempt $attempt of 3"
 
-            if ./gradlew assembleDebug --stacktrace 2>&1 | tee /tmp/gradle-build.log; then
+            if ./gradlew assembleProdDebug --stacktrace 2>&1 | tee /tmp/gradle-build.log; then
               echo "Build successful!"
               exit 0
             fi
@@ -103,7 +108,7 @@ jobs:
                 sleep "$WAIT"
               fi
             else
-              echo "Build failed for a reason other than HTTP 429."
+              echo "Build failed. Check the compilation errors above."
               exit 1
             fi
           done
@@ -114,7 +119,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: habitica-custom-debug
-          path: Habitica/build/outputs/apk/debug/*.apk
+          name: habitica-selfhosted
+          path: Habitica/build/outputs/apk/prod/debug/*.apk
           if-no-files-found: error
           retention-days: 14
