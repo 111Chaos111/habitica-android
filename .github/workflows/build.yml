@@ -32,51 +32,17 @@ jobs:
           sed -i 's|^BASE_URL=.*|BASE_URL=https://habitica.diehoernerhoch.synology.me/|' habitica.properties
           sed -i 's|^PORT=.*|PORT=443|' habitica.properties
 
-          echo "===== habitica.properties ====="
           cat habitica.properties
-
-      - name: Create dummy google-services.json
-        run: |
-          mkdir -p Habitica
-
-          cat > Habitica/google-services.json << 'EOF'
-          {
-            "project_info": {
-              "project_number": "123456789",
-              "firebase_url": "https://habitica-selfhosted.firebaseio.com",
-              "project_id": "habitica-selfhosted",
-              "storage_bucket": "habitica-selfhosted.appspot.com"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:123456789:android:123456",
-                  "android_client_info": {
-                    "package_name": "com.habitrpg.android.habitica"
-                  }
-                },
-                "api_key": [
-                  {
-                    "current_key": "dummy"
-                  }
-                ]
-              }
-            ],
-            "configuration_version": "1"
-          }
-          EOF
 
       - name: Build APK
         run: |
           ./gradlew :Habitica:assembleDevDebug \
             --stacktrace \
-            --no-daemon \
-            2>&1 | tee build.log
+            --no-daemon
 
-      - name: Show APK Files
+      - name: Find APK
         if: always()
         run: |
-          echo "===== APK FILES ====="
           find . -name "*.apk"
 
       - name: Upload APK
@@ -92,4 +58,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: build.log
+          path: |
+            **/*.log
