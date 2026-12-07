@@ -21,12 +21,6 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: System Info
-        run: |
-          free -h
-          nproc
-          df -h
-
       - name: Make gradlew executable
         run: chmod +x gradlew
 
@@ -46,47 +40,26 @@ jobs:
           sed -i 's|^BASE_URL=.*|BASE_URL=https://habitica.diehoernerhoch.synology.me|' habitica.properties
           sed -i 's|^PORT=.*|PORT=443|' habitica.properties
 
-          echo "===== habitica.properties ====="
-          cat habitica.properties
-
-      - name: Create gradle.properties override
-        run: |
-          cat << EOF > gradle.properties
-          org.gradle.daemon=false
-          org.gradle.parallel=false
-          org.gradle.configureondemand=false
-          org.gradle.caching=true
-          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
-          kotlin.daemon.jvm.options=-Xmx2g
-          EOF
-
-      - name: Show Gradle Tasks
-        run: ./gradlew tasks --all
-
-      - name: Build Main App Only
+      - name: Build APK
         env:
-          GRADLE_OPTS: "-Xmx3g -XX:MaxMetaspaceSize=1g"
+          GRADLE_OPTS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
         run: |
-          ./gradlew :Habitica:assembleDebug \
+          ./gradlew :Habitica:assembleDevDebug \
             --no-daemon \
             --max-workers=2 \
             --stacktrace \
-            --info \
             2>&1 | tee build.log
 
       - name: Find APK
         if: always()
-        run: |
-          echo "===== APK FILES ====="
-          find . -type f -name "*.apk"
+        run: find . -name "*.apk"
 
       - name: Upload APK
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Habitica-APK
-          path: |
-            **/*.apk
+          path: "**/*.apk"
 
       - name: Upload Build Log
         if: always()
