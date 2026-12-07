@@ -24,7 +24,7 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Configure Self Hosted Server
+      - name: Configure Self Hosted
         run: |
           cp habitica.properties.example habitica.properties
           cp habitica.resources.example habitica.resources
@@ -34,6 +34,37 @@ jobs:
 
           echo "===== habitica.properties ====="
           cat habitica.properties
+
+      - name: Create dummy google-services.json
+        run: |
+          mkdir -p Habitica
+
+          cat > Habitica/google-services.json << 'EOF'
+          {
+            "project_info": {
+              "project_number": "123456789",
+              "firebase_url": "https://habitica-selfhosted.firebaseio.com",
+              "project_id": "habitica-selfhosted",
+              "storage_bucket": "habitica-selfhosted.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789:android:123456",
+                  "android_client_info": {
+                    "package_name": "com.habitrpg.android.habitica"
+                  }
+                },
+                "api_key": [
+                  {
+                    "current_key": "dummy"
+                  }
+                ]
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
 
       - name: Build APK
         run: |
@@ -45,6 +76,7 @@ jobs:
       - name: Show APK Files
         if: always()
         run: |
+          echo "===== APK FILES ====="
           find . -name "*.apk"
 
       - name: Upload APK
