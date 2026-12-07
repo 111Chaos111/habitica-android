@@ -6,7 +6,7 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -20,6 +20,12 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: System Info
+        run: |
+          free -h
+          nproc
+          df -h
 
       - name: Make gradlew executable
         run: chmod +x gradlew
@@ -43,12 +49,30 @@ jobs:
           echo "===== habitica.properties ====="
           cat habitica.properties
 
+      - name: Create gradle.properties override
+        run: |
+          cat << EOF > gradle.properties
+          org.gradle.daemon=false
+          org.gradle.parallel=false
+          org.gradle.configureondemand=false
+          org.gradle.caching=true
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8
+          kotlin.daemon.jvm.options=-Xmx2g
+          EOF
+
       - name: Show Gradle Tasks
         run: ./gradlew tasks --all
 
-      - name: Build APK
+      - name: Build Main App Only
+        env:
+          GRADLE_OPTS: "-Xmx3g -XX:MaxMetaspaceSize=1g"
         run: |
-          ./gradlew assembleDebug --stacktrace --no-daemon 2>&1 | tee build.log
+          ./gradlew :Habitica:assembleDebug \
+            --no-daemon \
+            --max-workers=2 \
+            --stacktrace \
+            --info \
+            2>&1 | tee build.log
 
       - name: Find APK
         if: always()
