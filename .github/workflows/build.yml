@@ -24,7 +24,7 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Prepare config
+      - name: Prepare Self Hosted Config
         run: |
           cp habitica.properties.example habitica.properties
           cp habitica.resources.example habitica.resources
@@ -40,26 +40,44 @@ jobs:
           sed -i 's|^BASE_URL=.*|BASE_URL=https://habitica.diehoernerhoch.synology.me|' habitica.properties
           sed -i 's|^PORT=.*|PORT=443|' habitica.properties
 
-      - name: Build APK
-        env:
-          GRADLE_OPTS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
+          echo "===== habitica.properties ====="
+          cat habitica.properties
+
+      - name: Create Gradle Properties
         run: |
-          ./gradlew :Habitica:assembleDevDebug \
+          cat > gradle.properties << EOF
+          org.gradle.daemon=false
+          org.gradle.parallel=false
+          org.gradle.configureondemand=false
+          org.gradle.caching=true
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8
+          kotlin.daemon.jvm.options=-Xmx2g
+          EOF
+
+      - name: Build Release APK
+        env:
+          GRADLE_OPTS: "-Xmx4g -XX:MaxMetaspaceSize=1024m"
+        run: |
+          ./gradlew :Habitica:assembleProdRelease \
             --no-daemon \
             --max-workers=2 \
             --stacktrace \
+            --info \
             2>&1 | tee build.log
 
-      - name: Find APK
+      - name: Show APK Files
         if: always()
-        run: find . -name "*.apk"
+        run: |
+          echo "===== APK FILES ====="
+          find . -type f -name "*.apk"
 
       - name: Upload APK
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Habitica-APK
-          path: "**/*.apk"
+          path: |
+            **/*.apk
 
       - name: Upload Build Log
         if: always()
