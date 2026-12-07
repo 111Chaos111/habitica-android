@@ -1,0 +1,87 @@
+name: Build Self Hosted Habitica APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Prepare Self Hosted Config
+        run: |
+          cp habitica.properties.example habitica.properties
+          cp habitica.resources.example habitica.resources
+
+          if [ -f Habitica/google-services.json.example ]; then
+            cp Habitica/google-services.json.example Habitica/google-services.json
+          fi
+
+          if [ -f wearos/google-services.json.example ]; then
+            cp wearos/google-services.json.example wearos/google-services.json
+          fi
+
+          sed -i 's|^BASE_URL=.*|BASE_URL=https://habitica.diehoernerhoch.synology.me|' habitica.properties
+          sed -i 's|^PORT=.*|PORT=443|' habitica.properties
+
+          echo "===== habitica.properties ====="
+          cat habitica.properties
+
+      - name: Create Gradle Properties
+        run: |
+          cat > gradle.properties << EOF
+          org.gradle.daemon=false
+          org.gradle.parallel=false
+          org.gradle.configureondemand=false
+          org.gradle.caching=true
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8
+          kotlin.daemon.jvm.options=-Xmx2g
+          EOF
+
+      - name: Build Release APK
+        env:
+          GRADLE_OPTS: "-Xmx4g -XX:MaxMetaspaceSize=1024m"
+        run: |
+          ./gradlew :Habitica:assembleProdRelease \
+            --no-daemon \
+            --max-workers=2 \
+            --stacktrace \
+            --info \
+            2>&1 | tee build.log
+
+      - name: Show APK Files
+        if: always()
+        run: |
+          echo "===== APK FILES ====="
+          find . -type f -name "*.apk"
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Habitica-APK
+          path: |
+            **/*.apk
+
+      - name: Upload Build Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
