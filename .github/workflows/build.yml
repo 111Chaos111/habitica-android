@@ -2,90 +2,48 @@ name: Build Self Hosted Habitica APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - master
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Make Gradle Executable
+      - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Create Self Hosted Config
+      - name: Prepare config
         run: |
           cp habitica.properties.example habitica.properties
           cp habitica.resources.example habitica.resources
 
-          if [ -f Habitica/google-services.json.example ]; then
-            cp Habitica/google-services.json.example Habitica/google-services.json
-          fi
-
-          if [ -f wearos/google-services.json.example ]; then
-            cp wearos/google-services.json.example wearos/google-services.json
-          fi
-
           sed -i 's|^BASE_URL=.*|BASE_URL=https://habitica.diehoernerhoch.synology.me|' habitica.properties
           sed -i 's|^PORT=.*|PORT=443|' habitica.properties
-
-          echo "===== habitica.properties ====="
-          cat habitica.properties
-
-      - name: Display Gradle Tasks
-        run: ./gradlew tasks --all
-
-      - name: Clean Project
-        run: ./gradlew clean
 
       - name: Build APK
         run: |
           ./gradlew assembleProdDebug \
-            --stacktrace \
-            --info \
-            --no-daemon \
-            -Dorg.gradle.jvmargs="-Xmx6g" \
-            2>&1 | tee build.log
-
-      - name: Error Summary
-        if: failure()
-        run: |
-          grep -n -B5 -A50 \
-          -E "FAILURE: Build failed|What went wrong|Execution failed|Exception|error:" \
-          build.log | head -300 || true
-
-      - name: Show Generated APKs
-        if: always()
-        run: |
-          find . -iname "*.apk"
+          --stacktrace \
+          --no-daemon \
+          2>&1 | tee build.log
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Habitica-SelfHosted-APK
-          path: |
-            Habitica/build/outputs/**/*.apk
-          if-no-files-found: error
+          name: Habitica-APK
+          path: "**/*.apk"
 
-      - name: Upload Build Log
+      - name: Upload Log
         if: always()
         uses: actions/upload-artifact@v4
         with:
