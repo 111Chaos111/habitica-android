@@ -48,21 +48,6 @@ plugins {
             .get()
             .pluginId,
     )
-    id(
-        libs.plugins.crashlytics
-            .get()
-            .pluginId,
-    )
-    id(
-        libs.plugins.firebase.perf
-            .get()
-            .pluginId,
-    )
-    id(
-        libs.plugins.google.service
-            .get()
-            .pluginId,
-    )
 }
 
 android {
@@ -280,12 +265,7 @@ dependencies {
     // Leak Detection
     debugImplementation(libs.leakcanary)
 
-    // Google Services
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.bundles.google.services)
-    implementation(libs.credentials)
-    implementation(libs.credentials.playServicesAuth)
-    implementation(libs.googleid)
+    // Google Services deaktiviert für Self Hosted
 
     implementation(libs.flexbox)
 
